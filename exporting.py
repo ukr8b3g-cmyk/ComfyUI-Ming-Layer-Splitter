@@ -57,6 +57,19 @@ def compact_psd_layer(image):
     return patch, box
 
 
+def assemble_psd(
+    layer_count: int, header: bytes, records: bytes, pixels: bytes, preview: bytes, alpha: bytes
+) -> bytes:
+    layer_length = 2 + len(records) + len(pixels)
+    padding = layer_length % 2
+    inner_length = layer_length + padding
+    # The outer section contains the layer info size and the empty global mask size.
+    return b"".join((
+        header, bytes(8), pack(">IIh", inner_length + 8, inner_length, -layer_count),
+        records, pixels, bytes(padding + 6), preview, alpha,
+    ))
+
+
 def layered_psd(layers, compact=False):
     """PSD v1: 8-bit RGB pixel layers, normal blend, uncompressed channels."""
     width, height = layers[0][1].size
@@ -89,15 +102,15 @@ def layered_psd(layers, compact=False):
         extra = bytes(8) + pascal + bytes(-len(pascal) % 4)
         extra += b"8BIMluni" + section(unicode_name)
         records.write(section(extra))
-    layer_info = pack(">h", -len(layers)) + records.getvalue() + pixels.getvalue()
-    layer_info += bytes(len(layer_info) % 2)
     header = b"8BPS" + pack(">H6xHIIHH", 1, 4, height, width, 8, 3)
     # PSD stores the merged RGB preview against a white matte and its alpha separately.
     preview = Image.new("RGB", merged.size, "white")
     alpha = merged.getchannel("A")
     preview.paste(merged.convert("RGB"), mask=alpha)
-    return (header + bytes(8) + section(section(layer_info) + bytes(4)) +
-            bytes(2) + b"".join(channel.tobytes() for channel in preview.split()) + alpha.tobytes())
+    return assemble_psd(
+        len(layers), header, records.getvalue(), pixels.getvalue(),
+        b"".join(channel.tobytes() for channel in preview.split()), alpha.tobytes(),
+    )
 
 
 def make_export(refs, options, root, ref_type="output"):

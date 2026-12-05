@@ -1,0 +1,259 @@
+{
+  "18": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "14": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ming_image_vae_bf16.safetensors"
+    }
+  },
+  "23": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "ming_image_0.2_ling_mini_2.0_layer_w4a8.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    }
+  },
+  "26": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 42
+    }
+  },
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "Ming-Image\\ming_image_0.2_design_layer_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "49": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": ""
+    }
+  },
+  "75": {
+    "class_type": "PrimitiveInt",
+    "inputs": {
+      "value": 4
+    }
+  },
+  "76": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": ""
+    }
+  },
+  "74": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": [
+        "49",
+        0
+      ],
+      "upscale_method": "bilinear",
+      "width": 1024,
+      "height": 1024,
+      "crop": "disabled"
+    }
+  },
+  "77": {
+    "class_type": "StringFormat",
+    "inputs": {
+      "values.a": [
+        "75",
+        0
+      ],
+      "values.b": [
+        "76",
+        0
+      ],
+      "f_string": "Decompose this image into {a} layers.\n{b}"
+    }
+  },
+  "57": {
+    "class_type": "TextEncodeMingImageEdit",
+    "inputs": {
+      "clip": [
+        "23",
+        0
+      ],
+      "images.image_1": [
+        "74",
+        0
+      ],
+      "vae": [
+        "14",
+        0
+      ],
+      "prompt": [
+        "77",
+        0
+      ]
+    }
+  },
+  "73": {
+    "class_type": "GetImageSize",
+    "inputs": {
+      "image": [
+        "74",
+        0
+      ]
+    }
+  },
+  "42": {
+    "class_type": "ModelSamplingFlux",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "max_shift": 1.15,
+      "base_shift": 0.5,
+      "width": [
+        "73",
+        0
+      ],
+      "height": [
+        "73",
+        1
+      ]
+    }
+  },
+  "65": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "57",
+        0
+      ]
+    }
+  },
+  "66": {
+    "class_type": "EmptyQwenImageLayeredLatentImage",
+    "inputs": {
+      "width": [
+        "73",
+        0
+      ],
+      "height": [
+        "73",
+        1
+      ],
+      "layers": [
+        "75",
+        0
+      ],
+      "batch_size": 1
+    }
+  },
+  "21": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "model": [
+        "42",
+        0
+      ],
+      "scheduler": "simple",
+      "steps": 12,
+      "denoise": 1
+    }
+  },
+  "63": {
+    "class_type": "CFGGuider",
+    "inputs": {
+      "model": [
+        "42",
+        0
+      ],
+      "positive": [
+        "57",
+        0
+      ],
+      "negative": [
+        "65",
+        0
+      ],
+      "cfg": 2
+    }
+  },
+  "3": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "26",
+        0
+      ],
+      "guider": [
+        "63",
+        0
+      ],
+      "sampler": [
+        "18",
+        0
+      ],
+      "sigmas": [
+        "21",
+        0
+      ],
+      "latent_image": [
+        "66",
+        0
+      ]
+    }
+  },
+  "69": {
+    "class_type": "LatentCutToBatch",
+    "inputs": {
+      "samples": [
+        "3",
+        0
+      ],
+      "dim": "t",
+      "slice_size": 1
+    }
+  },
+  "15": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "69",
+        0
+      ],
+      "vae": [
+        "14",
+        0
+      ]
+    }
+  },
+  "78": {
+    "class_type": "ImageFromBatch",
+    "inputs": {
+      "image": [
+        "15",
+        0
+      ],
+      "batch_index": 1,
+      "length": [
+        "75",
+        0
+      ]
+    }
+  },
+  "16": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "78",
+        0
+      ],
+      "filename_prefix": "Ming-Image-Layer"
+    }
+  }
+}
